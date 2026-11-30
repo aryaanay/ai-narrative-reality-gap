@@ -30,7 +30,6 @@ The filing features did not improve forecasts in this holdout. The browser ranke
 ## Review the project
 
 - [Canva presentation](https://www.canva.com/d/yFu0ReR3W1p_8l0)
-- [Presentation script and judge Q&A](docs/presentation-script.md)
 
 - [Full research paper](docs/paper.md)
 
