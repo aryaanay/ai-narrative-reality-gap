@@ -29,6 +29,8 @@ The filing features did not improve forecasts in this holdout. The browser ranke
 
 ## Review the project
 
+- [Full research paper](docs/paper.md)
+
 - [Presentation copy and demo walkthrough](docs/slides.md)
 - [Data sources and processed files](docs/data_sources.md)
 - [Methods, limitations, and reproduction instructions](docs/pilot.md)
