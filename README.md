@@ -1,98 +1,37 @@
 # AI Narrative Reality Gap
 
-The completed AACUW pilot covers 80 filings from 20 companies. On the 2025 holdout, the historical average had a mean absolute error of 7.67 percentage points, compared with 9.13 for the AI keyword baseline and 9.70 for the disclosure model.
+An AACUW project about what public companies say they have shipped or put into use with AI. It includes a review tool that learns from your labels and a separate study of whether filing language adds information about future stock returns.
 
-The demo includes an AI deployment review queue. Label real filing passages and it learns which ones to surface next. Export your reviewed passages as a dataset of company-reported claims with SEC citations.
+## Try the deployment review tool
 
-See the [pilot write-up](docs/pilot.md), [presentation copy](docs/slides.md), and [holdout chart](results/holdout.png). To try the demo, download the repository and open `results/explorer.html` locally. The sections below record the original proposal and its broader scope.
+Download the repository using **Code > Download ZIP**, extract it, and open [`results/explorer.html`](results/explorer.html) in a browser. The demo runs locally with no install or API key.
 
-Companies talk about AI all the time, but it is not always clear whether those claims are backed by real work. This project looks at the gap between what public companies say about AI and what they actually appear to be doing.
+1. Read a passage and open its linked SEC filing for context.
+2. Mark it **Deployment** if the company describes shipping an AI product or putting AI into use. Mark plans, risks, and competitor mentions **Other**.
+3. After you give it one example of each, a word-frequency model learns from your labels and ranks the unread passages.
+4. Export the reviewed passages as JSON with your labels, the source quotes, and SEC links.
 
-## Main question
+The ranking model has no independent accuracy estimate. The labels describe what the company reports, and outside evidence would be needed to verify implementation.
 
-**Can we use AI to identify possible corporate AI washing, and does a large gap between AI claims and real investment help predict future stock performance or business results?**
+## Did the disclosures help forecast returns?
 
-## Why this matters
+We used 80 annual filings from 20 U.S. companies, filed from 2022 through 2025, and extracted 2,066 distinct AI passages within filings. We used 59 eligible earlier filings to train the forecasts and evaluated them on 20 filings from 2025. The target was the 63-trading-session return relative to SPY.
 
-Some companies can point to real AI products, patents, partnerships, research spending, or measurable results. Others may use vague AI language without showing much evidence. Investors may initially respond to the story, then change their view once more information becomes available.
+| Forecast | Mean absolute error |
+|---|---:|
+| Historical average | **7.67 percentage points** |
+| AI keyword baseline | 9.13 percentage points |
+| AI disclosure features | 9.70 percentage points |
 
-The goal is not to label a company as dishonest. The goal is to build a transparent score based on public evidence and test whether that score contains useful financial information.
+The filing features did not improve forecasts in this holdout. The browser ranker is a separate tool for deciding which filing passages to read first.
 
-## Starting scope
+![Mean absolute error for the three forecasts in the 2025 holdout](results/holdout.png)
 
-- S&P 100 companies
-- Filings from 2022 onward
-- One observation per company and quarter
-- Main outcome: stock performance 3, 6, and 12 months after an AI claim
-- Other outcomes: volatility, revenue growth, and operating margin changes
+## Review the project
 
-## Plan
+- [Presentation copy and demo walkthrough](docs/slides.md)
+- [Data sources and processed files](docs/data_sources.md)
+- [Methods, limitations, and reproduction instructions](docs/pilot.md)
+- [Exploratory chart](results/eda.png) and [return scatterplot](results/gap_returns.png)
 
-1. Download 10-K, 10-Q, and 8-K filings from SEC EDGAR.
-2. Find passages where companies discuss AI.
-3. Use an LLM to turn each passage into structured data.
-4. Record how specific each claim is and whether it includes a target, deadline, product, or named partner.
-5. Look for supporting evidence such as patents, R&D spending, capital spending, partnerships, and later updates.
-6. Build an AI Narrative Reality Gap score.
-7. Compare the score with a simple baseline that only counts AI keywords.
-8. Test whether either method helps explain future returns or business performance.
-9. Build a dashboard that shows each score and the evidence behind it.
-
-The LLM will help extract information from documents, but it will not make up the final score. The score will come from a clear formula or statistical model that can be inspected and tested.
-
-## Data
-
-- [SEC EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
-- [SEC Company Facts](https://www.sec.gov/Archives/edgar/daily-index/xbrl/companyfacts.zip)
-- [SEC company and ticker mapping](https://www.sec.gov/files/company_tickers_exchange.json)
-- [USPTO PatentsView](https://www.uspto.gov/ip-policy/economic-research/patentsview)
-- [Epoch AI model data](https://epoch.ai/data/ai-models)
-- [Alpha Vantage](https://www.alphavantage.co/documentation/) or CRSP through UW
-- [GDELT](https://www.gdeltproject.org/data.html) as an optional news source
-
-More details are in [docs/data_sources.md](docs/data_sources.md).
-
-## Project structure
-
-```text
-config/      Project settings
-data/        Local data files
-docs/        Notes about the data and methods
-notebooks/   Exploration and analysis
-src/         Reusable Python code
-tests/       Tests
-app/         Dashboard
-```
-
-## Setup
-
-```bash
-python -m venv .venv
-# Windows
-.venv\Scripts\activate
-
-pip install -r requirements.txt
-```
-
-Copy `config/example.yaml` to `config/local.yaml` before changing the settings. API keys should go in a local `.env` file and should never be committed.
-
-## Next steps
-
-- [ ] Finalize the company list
-- [ ] Build a table that connects CIKs, tickers, and company names
-- [ ] Download the first set of SEC filings
-- [ ] Write clear labeling rules for AI claims
-- [ ] Manually label the first 100 examples
-- [ ] Build a keyword baseline
-- [ ] Build the claim extraction pipeline
-- [ ] Create the first version of the score
-- [ ] Run the financial analysis
-- [ ] Build the dashboard
-
-## Current status
-
-The topic, research question, data sources, and initial project structure are set up. Data collection is next.
-
-## License
-
-The code is licensed under the MIT License. Each dataset keeps its own original license and terms.
+The code is available under the [MIT License](LICENSE). Source data retains its original terms.
