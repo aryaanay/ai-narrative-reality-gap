@@ -173,10 +173,12 @@ def analyze():
         for row in filings.sort_values("year", ascending=False).itertuples():
             excerpts = evidence[evidence.accession == row.accession]
             items = "".join(
-                f"<li><b>{'Action and detail' if item.backed else 'Other AI mention'}</b> "
-                f"{escape(item.text)}</li>" for item in excerpts.itertuples()
+                f'<li data-index="{idx}" data-flagged="{int(item.backed)}">'
+                f"<b>{'Action and detail' if item.backed else 'Other AI mention'}</b> "
+                f"<span>{escape(item.text)}</span></li>" for idx, item in enumerate(excerpts.itertuples())
             )
-            cards.append(f'<details><summary>{row.year} filing | {row.ai_passages} passages | '
+            cards.append(f'<details data-accession="{row.accession}" data-ticker="{ticker}">'
+                         f'<summary>{row.year} filing | {row.ai_passages} passages | '
                          f'{row.backed} action and detail matches</summary><p>'
                          f'<a href="{escape(row.url, quote=True)}">Read the SEC filing</a>. '
                          f'63-session return relative to SPY: {row.excess_return:+.1%}.</p>'
@@ -186,11 +188,25 @@ def analyze():
         '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
         '<title>AI filing explorer</title><style>body{font:17px/1.6 system-ui;max-width:850px;'
         'margin:3rem auto;padding:0 1rem;color:#16252b}details{padding:.4rem .65rem;border-bottom:1px solid #ccd7da}'
-        'summary{cursor:pointer}li{margin:.5rem 0}img{max-width:100%;height:auto}a{color:#145965}</style>'
-        '<main><h1>AI filing explorer</h1><p>Open a ticker and filing year to see the original passages. '
+        'summary{cursor:pointer}li{margin:.5rem 0}img{max-width:100%;height:auto}a{color:#145965}'
+        'button,select{font:inherit;padding:.35rem .6rem;margin:.2rem;border:1px solid #637e81;border-radius:.3rem}'
+        'button:not(:disabled){cursor:pointer;background:#eaf5f4;color:#16252b}'
+        'button:focus-visible,select:focus-visible{outline:3px solid #216b75;outline-offset:2px}'
+        '#review-text{margin:1rem 0;padding:1rem;background:#edf4f4;overflow-wrap:anywhere}'
+        '</style><main><h1>AI deployment review</h1>'
+        '<p>Build a sourced list of AI deployments reported in SEC filings. Mark a passage as a deployment '
+        'when the company describes putting AI into use or shipping an AI product. Mark plans, risks, and competitor references as other.</p>'
+        '<label for="review-ticker">Company</label> <select id="review-ticker"></select>'
+        '<p id="review-status" role="status"></p><blockquote id="review-text"></blockquote>'
+        '<p><a id="review-source" hidden>Open the SEC filing</a></p>'
+        '<button id="review-yes">Mark deployment</button><button id="review-no">Mark other</button>'
+        '<button id="review-skip">Skip</button><button id="review-revisit">Revisit skipped</button>'
+        '<button id="review-export">Export reviewed passages</button><p id="review-storage" role="status"></p>'
+        '<h2>Browse the filings</h2><p>Open a ticker and filing year to see the original passages. '
         'The action and detail tag comes from a text rule and represents a disclosure signal.</p>'
         + "".join(sections) + '<h2>Study results</h2><img src="eda.png" alt="AI passage trends and distribution">'
-        '<img src="holdout.png" alt="Holdout prediction error for three models"></main></html>',
+        '<img src="holdout.png" alt="Holdout prediction error for three models"></main><script>'
+        + (Path(__file__).with_name("review.js")).read_text(encoding="utf-8") + "</script></html>",
         encoding="utf-8")
 
 

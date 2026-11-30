@@ -8,6 +8,8 @@ Use Python 3.13. Install dependencies with `python -m pip install -r requirement
 
 Open `results/explorer.html` in a browser. Expand any ticker and filing year to see the text behind its counts and a link to EDGAR.
 
+The deployment review queue starts with rule matches. Mark passages describing a reported AI deployment or shipped AI product as deployments. Mark risks, plans, and competitor references as other. Once both classes have examples, the browser uses smoothed word frequencies to prioritize unread passages. Labels stay in browser storage when supported and can be exported as JSON with quotes and SEC links. The queue ranks passages for review. It has no independent accuracy estimate.
+
 ## Raw and processed data
 
 - [SEC EDGAR submissions and filing archives](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) supply filing metadata and inline XBRL HTML. The program saves accession numbers, filing dates, document links, and source hashes.

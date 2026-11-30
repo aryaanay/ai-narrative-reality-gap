@@ -2,6 +2,8 @@
 
 The completed AACUW pilot covers 80 filings from 20 companies. On the 2025 holdout, the historical average had a mean absolute error of 7.67 percentage points, compared with 9.13 for the AI keyword baseline and 9.70 for the disclosure model.
 
+The demo includes an AI deployment review queue. Label real filing passages and it learns which ones to surface next. Export your reviewed passages as a dataset of company-reported claims with SEC citations.
+
 See the [pilot write-up](docs/pilot.md), [presentation copy](docs/slides.md), and [holdout chart](results/holdout.png). To try the demo, download the repository and open `results/explorer.html` locally. The sections below record the original proposal and its broader scope.
 
 Companies talk about AI all the time, but it is not always clear whether those claims are backed by real work. This project looks at the gap between what public companies say about AI and what they actually appear to be doing.

@@ -53,7 +53,7 @@
 
 ## 8. Demo and GitHub
 
-- Open `results/explorer.html`. Expand **MSFT**, then **2025**.
-- Show the 89 passages and 3 matches in the filing header. Point out the competitor passage that the rule tagged as an action-and-detail match. Open the linked SEC filing to show where the text came from.
-- Scroll to the model comparison and explain that the historical average had the lowest error.
+- Open `results/explorer.html` to show the AI deployment review queue. Mark a risk or competitor passage as **Other**, then switch to NVIDIA and mark a passage describing a shipped AI product as **Deployment**. Use **Skip** to find an example if needed.
+- Point to “Ranked by your labels.” The browser learns which words distinguish your two sets of examples and uses them to rank unread passages. Export the reviewed passages to show the new dataset with labels, quotes, and SEC links.
+- The review queue answers a document research question. The historical average still had the lowest stock forecast error. The review ranker has no measured accuracy yet.
 - [GitHub repository](https://github.com/aryaanay/ai-narrative-reality-gap)
