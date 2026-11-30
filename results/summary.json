@@ -1,0 +1,15 @@
+{
+  "filings": 80,
+  "firms": 20,
+  "passages": 2066,
+  "backed": 79,
+  "train": 59,
+  "test": 20,
+  "mae_pp": {
+    "Historical mean": 7.673612328270299,
+    "Keyword baseline": 9.133495064584988,
+    "Evidence model": 9.697380373782119
+  },
+  "test_gap_observed": 20,
+  "test_gap_return_spearman": -0.14781858472289655
+}
