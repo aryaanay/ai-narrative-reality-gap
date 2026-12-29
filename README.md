@@ -33,7 +33,7 @@ The filing features did not improve forecasts in this holdout. The browser ranke
 
 - [Full research paper](docs/paper.md)
 
-- [Presentation copy and demo walkthrough](docs/slides.md)
+- [14-slide presentation notes, demo walkthrough, and appendix](docs/slides.md)
 - [Data sources and processed files](docs/data_sources.md)
 - [Methods, limitations, and reproduction instructions](docs/pilot.md)
 - [Exploratory chart](results/eda.png) and [return scatterplot](results/gap_returns.png)
