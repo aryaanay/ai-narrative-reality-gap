@@ -21,6 +21,7 @@ jobs:
           import os
           import re
           import sys
+          import subprocess
           import urllib.error
           import urllib.request
           import urllib.parse
@@ -60,7 +61,35 @@ jobs:
           def normalize(value):
               return " ".join(re.findall(r"\w+", unicodedata.normalize("NFKC", html.unescape(value)).casefold()))
           
+          def check_fred(line):
+              match = re.fullmatch(r"- FRED\. \[([^\]\n]+)\]\(https://fred\.stlouisfed\.org/series/([A-Z0-9_]{1,40})\)\.?", line)
+              if not match:
+                  return None
+              title, series = match.groups()
+              url = f"https://fred.stlouisfed.org/series/{series}"
+              row = dict(key=series, source_url=url, status="error", verification_method="public_page", problems=[])
+              try:
+                  # The uncompressed urllib body read timed out. Use curl's compressed HTTP request.
+                  page = subprocess.run(
+                      ["curl", "--disable", "--fail", "--silent", "--show-error", "--compressed",
+                       "--proto", "=https", "--max-time", "15", "--max-filesize", "2000000", url],
+                      check=True, capture_output=True, timeout=18,
+                  ).stdout.decode("utf-8", errors="replace")
+                  match = re.search(r"<title>\s*(.*?)\s*</title>", page, flags=re.I | re.S)
+                  observed = " ".join(html.unescape(match[1]).split()) if match else ""
+                  suffix = f" ({series}) | FRED | St. Louis Fed"
+                  if not observed.endswith(suffix) or normalize(observed[:-len(suffix)]) != normalize(title):
+                      row.update(status="mismatch", problems=["Series identifier or title differs from the FRED page."])
+                  else:
+                      row["status"] = "verified"
+              except (OSError, subprocess.SubprocessError) as error:
+                  row["problems"] = [f"Public FRED lookup failed: {error}"]
+              return row
+
           def check_public_page(line):
+              fred = check_fred(line)
+              if fred is not None:
+                  return fred
               filing = re.fullmatch(
                   r"- (.+?) \((\d{4}-\d{2}-\d{2})\)\. \[Form ([A-Z0-9/-]+)\]"
                   r"\(https://www\.sec\.gov/Archives/edgar/data/(\d{1,10})/(\d{18})/([A-Za-z0-9][A-Za-z0-9_.-]*\.htm)\)\.?", line)
@@ -69,7 +98,7 @@ jobs:
                   r"(https://(?:data\.worldbank\.org/indicator/[A-Z0-9.]+))\)\.?", line)
               row = dict(key=line, source_url=None, status="unverifiable", verification_method="public_page", problems=[])
               if not filing and not indicator:
-                  row["problems"] = ["Use a DOI, an SEC primary filing URL with issuer, form and filing date, or a World Bank indicator URL with its official title."]
+                  row["problems"] = ["Use a DOI, an SEC primary filing URL with issuer, form and filing date, or a World Bank or FRED series URL with its official title."]
                   return row
               try:
                   if filing:
@@ -144,6 +173,12 @@ jobs:
                   row.update(status="error", problems=[f"Public registry lookup failed: {error}"])
               return row
           
+          
+          sample = "- FRED. [Consumer Price Index for All Urban Consumers: All Items in U.S. City Average](https://fred.stlouisfed.org/series/CPIAUCSL)."
+          result = check_fred(sample)
+          print("FRED public smoke test:", json.dumps(result))
+          if result["status"] != "verified" or check_fred(sample.replace("Consumer Price Index", "Wrong index"))["status"] != "mismatch":
+              sys.exit("FRED smoke test failed")
           
           revision = os.environ["GITHUB_SHA"]
           if not re.fullmatch(r"[0-9a-f]{40}", revision):
