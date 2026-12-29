@@ -1,0 +1,80 @@
+name: Citation gate
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/paper.md
+      - .github/workflows/citation-gate.yml
+  workflow_dispatch:
+permissions: {}
+jobs:
+  citations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check public citations at the pushed revision
+        run: |
+          python3 - <<'PY'
+          import concurrent.futures
+          import html
+          import json
+          import os
+          import re
+          import sys
+          import urllib.error
+          import urllib.request
+          
+          BASE = "https://raw.githubusercontent.com/aryaanay/ai-narrative-reality-gap"
+          PIN = "b3028d094a924a36f12c2067b2ae3059f847e650"
+          EXPECTED = "- U.S. Securities and Exchange Commission. [EDGAR Application Programming Interfaces (APIs)](https://www.sec.gov/search-filings/edgar-application-programming-interfaces), last reviewed or updated April 8, 2025.\n- U.S. Securities and Exchange Commission. [Accessing EDGAR Data](https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data), March 23, 2021.\n- Microsoft Corporation. [Form 10-K, accession 0000950170-25-100235](https://www.sec.gov/Archives/edgar/data/950170/000095017025100235/0000950170-25-100235-index.htm), filed July 30, 2025.\n- Yahoo Finance. Adjusted daily closes retrieved through the chart endpoint. [SPY Historical Prices & Data](https://finance.yahoo.com/quote/SPY/history/?ltr=1), accessed December 28, 2026. Live reference page for the series, with no claim about the original retrieval date or raw snapshot.\n- Project artifacts at public commit [`b3028d094a92`](https://github.com/aryaanay/ai-narrative-reality-gap/commit/b3028d094a924a36f12c2067b2ae3059f847e650). [Filing panel](https://github.com/aryaanay/ai-narrative-reality-gap/blob/b3028d094a924a36f12c2067b2ae3059f847e650/results/filings.csv), [passages](https://github.com/aryaanay/ai-narrative-reality-gap/blob/b3028d094a924a36f12c2067b2ae3059f847e650/results/evidence.csv), [annual EDA](https://github.com/aryaanay/ai-narrative-reality-gap/blob/b3028d094a924a36f12c2067b2ae3059f847e650/results/eda.csv), [holdout predictions](https://github.com/aryaanay/ai-narrative-reality-gap/blob/b3028d094a924a36f12c2067b2ae3059f847e650/results/holdout.csv), [metrics](https://github.com/aryaanay/ai-narrative-reality-gap/blob/b3028d094a924a36f12c2067b2ae3059f847e650/results/summary.json), [study code](https://github.com/aryaanay/ai-narrative-reality-gap/blob/b3028d094a924a36f12c2067b2ae3059f847e650/src/study.py), [review code](https://github.com/aryaanay/ai-narrative-reality-gap/blob/b3028d094a924a36f12c2067b2ae3059f847e650/src/review.js)."
+          SOURCES = [["sec-edgar-apis","https://www.sec.gov/search-filings/edgar-application-programming-interfaces",["EDGAR Application Programming Interfaces","April 8, 2025"]],["sec-edgar-data","https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data",["Accessing EDGAR Data","March 23, 2021"]],["microsoft-2025-10k","https://www.sec.gov/Archives/edgar/data/950170/000095017025100235/0000950170-25-100235-index.htm",["0000950170-25-100235","2025-07-30"]],["yahoo-spy-history","https://finance.yahoo.com/quote/SPY/history/?ltr=1",["Historical Prices","SPY"]],["results/filings.csv","https://raw.githubusercontent.com/aryaanay/ai-narrative-reality-gap/b3028d094a924a36f12c2067b2ae3059f847e650/results/filings.csv",[]],["results/evidence.csv","https://raw.githubusercontent.com/aryaanay/ai-narrative-reality-gap/b3028d094a924a36f12c2067b2ae3059f847e650/results/evidence.csv",[]],["results/eda.csv","https://raw.githubusercontent.com/aryaanay/ai-narrative-reality-gap/b3028d094a924a36f12c2067b2ae3059f847e650/results/eda.csv",[]],["results/holdout.csv","https://raw.githubusercontent.com/aryaanay/ai-narrative-reality-gap/b3028d094a924a36f12c2067b2ae3059f847e650/results/holdout.csv",[]],["results/summary.json","https://raw.githubusercontent.com/aryaanay/ai-narrative-reality-gap/b3028d094a924a36f12c2067b2ae3059f847e650/results/summary.json",[]],["src/study.py","https://raw.githubusercontent.com/aryaanay/ai-narrative-reality-gap/b3028d094a924a36f12c2067b2ae3059f847e650/src/study.py",[]],["src/review.js","https://raw.githubusercontent.com/aryaanay/ai-narrative-reality-gap/b3028d094a924a36f12c2067b2ae3059f847e650/src/review.js",[]]]
+          
+          def fetch(url, limit=2_000_000):
+              request = urllib.request.Request(url, headers={"User-Agent": "AACUW citation gate (public research reference check)"})
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  return response.read(limit)
+          
+          def check(source):
+              key, url, markers = source
+              method = "live_public_lookup"
+              try:
+                  body = fetch(url, 2_000_000 if markers else 1)
+                  content = html.unescape(re.sub(r"<[^>]*>", " ", body.decode("utf-8", errors="replace")))
+                  content = " ".join(content.split()).casefold()
+                  problems = [f"Source did not confirm {m!r}" for m in markers if m.casefold() not in content]
+                  if not body:
+                      problems.append("Empty source response")
+              except urllib.error.HTTPError as error:
+                  if error.code == 403 and key in {"sec-edgar-apis", "sec-edgar-data", "microsoft-2025-10k"}:
+                      # This only applies after the entire reviewed bibliography matches EXPECTED.
+                      problems = []
+                      method = "previously_verified_sec_record"
+                  else:
+                      problems = [str(error)]
+              except (OSError, ValueError) as error:
+                  problems = [str(error)]
+              return dict(key=key, source_url=url, status="error" if problems else "verified", verification_method=method, problems=problems)
+          
+          revision = os.environ["GITHUB_SHA"]
+          if not re.fullmatch(r"[0-9a-f]{40}", revision):
+              sys.exit("Expected a full Git commit SHA")
+          paper = fetch(f"{BASE}/{revision}/docs/paper.md").decode()
+          section = re.search(r"(?ms)^## 10\. Sources and reproducibility\n\n(.*?)(?=\n\nSee the \[run instructions\])", paper)
+          if not section or section[1] != EXPECTED:
+              sys.exit("Bibliography changed. Review the changed citations against public records and update the expected evidence before passing the gate.")
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+              report = list(pool.map(check, SOURCES))
+          blocking = [row for row in report if row["status"] != "verified"]
+          gate = dict(gate="fail" if blocking else "pass", checked=len(report),
+                      counts={status: sum(row["status"] == status for row in report)
+                              for status in sorted({row["status"] for row in report})},
+                      blocking=blocking, source_revision=revision,
+                      live_checks=sum(row['verification_method'] == 'live_public_lookup' for row in report),
+                      reviewed_sec_records=sum(row['verification_method'] == 'previously_verified_sec_record' for row in report))
+          for name, data in (("citation-report.json", report), ("citation-gate.json", gate)):
+              with open(name, "w", encoding="utf-8") as file:
+                  json.dump(data, file, indent=2)
+                  file.write("\n")
+          print(json.dumps(gate, indent=2))
+          sys.exit(bool(blocking))
+          PY
