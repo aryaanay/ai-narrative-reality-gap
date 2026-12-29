@@ -23,10 +23,11 @@ jobs:
           import sys
           import urllib.error
           import urllib.request
+          import urllib.parse
+          import unicodedata
           
           BASE = "https://raw.githubusercontent.com/aryaanay/ai-narrative-reality-gap"
-          PIN = "b3028d094a924a36f12c2067b2ae3059f847e650"
-          EXPECTED = "- U.S. Securities and Exchange Commission. [EDGAR Application Programming Interfaces (APIs)](https://www.sec.gov/search-filings/edgar-application-programming-interfaces), last reviewed or updated April 8, 2025.\n- U.S. Securities and Exchange Commission. [Accessing EDGAR Data](https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data), March 23, 2021.\n- Microsoft Corporation. [Form 10-K, accession 0000950170-25-100235](https://www.sec.gov/Archives/edgar/data/950170/000095017025100235/0000950170-25-100235-index.htm), filed July 30, 2025.\n- Yahoo Finance. Adjusted daily closes retrieved through the chart endpoint. [SPY Historical Prices & Data](https://finance.yahoo.com/quote/SPY/history/?ltr=1), accessed December 28, 2026. Live reference page for the series, with no claim about the original retrieval date or raw snapshot.\n- Project artifacts at public commit [`b3028d094a92`](https://github.com/aryaanay/ai-narrative-reality-gap/commit/b3028d094a924a36f12c2067b2ae3059f847e650). [Filing panel](https://github.com/aryaanay/ai-narrative-reality-gap/blob/b3028d094a924a36f12c2067b2ae3059f847e650/results/filings.csv), [passages](https://github.com/aryaanay/ai-narrative-reality-gap/blob/b3028d094a924a36f12c2067b2ae3059f847e650/results/evidence.csv), [annual EDA](https://github.com/aryaanay/ai-narrative-reality-gap/blob/b3028d094a924a36f12c2067b2ae3059f847e650/results/eda.csv), [holdout predictions](https://github.com/aryaanay/ai-narrative-reality-gap/blob/b3028d094a924a36f12c2067b2ae3059f847e650/results/holdout.csv), [metrics](https://github.com/aryaanay/ai-narrative-reality-gap/blob/b3028d094a924a36f12c2067b2ae3059f847e650/results/summary.json), [study code](https://github.com/aryaanay/ai-narrative-reality-gap/blob/b3028d094a924a36f12c2067b2ae3059f847e650/src/study.py), [review code](https://github.com/aryaanay/ai-narrative-reality-gap/blob/b3028d094a924a36f12c2067b2ae3059f847e650/src/review.js)."
+          REVIEWED = "- U.S. Securities and Exchange Commission. [EDGAR Application Programming Interfaces (APIs)](https://www.sec.gov/search-filings/edgar-application-programming-interfaces), last reviewed or updated April 8, 2025.\n- U.S. Securities and Exchange Commission. [Accessing EDGAR Data](https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data), March 23, 2021.\n- Microsoft Corporation. [Form 10-K, accession 0000950170-25-100235](https://www.sec.gov/Archives/edgar/data/950170/000095017025100235/0000950170-25-100235-index.htm), filed July 30, 2025.\n- Yahoo Finance. Adjusted daily closes retrieved through the chart endpoint. [SPY Historical Prices & Data](https://finance.yahoo.com/quote/SPY/history/?ltr=1), accessed December 28, 2026. Live reference page for the series, with no claim about the original retrieval date or raw snapshot.\n- Project artifacts at public commit [`b3028d094a92`](https://github.com/aryaanay/ai-narrative-reality-gap/commit/b3028d094a924a36f12c2067b2ae3059f847e650). [Filing panel](https://github.com/aryaanay/ai-narrative-reality-gap/blob/b3028d094a924a36f12c2067b2ae3059f847e650/results/filings.csv), [passages](https://github.com/aryaanay/ai-narrative-reality-gap/blob/b3028d094a924a36f12c2067b2ae3059f847e650/results/evidence.csv), [annual EDA](https://github.com/aryaanay/ai-narrative-reality-gap/blob/b3028d094a924a36f12c2067b2ae3059f847e650/results/eda.csv), [holdout predictions](https://github.com/aryaanay/ai-narrative-reality-gap/blob/b3028d094a924a36f12c2067b2ae3059f847e650/results/holdout.csv), [metrics](https://github.com/aryaanay/ai-narrative-reality-gap/blob/b3028d094a924a36f12c2067b2ae3059f847e650/results/summary.json), [study code](https://github.com/aryaanay/ai-narrative-reality-gap/blob/b3028d094a924a36f12c2067b2ae3059f847e650/src/study.py), [review code](https://github.com/aryaanay/ai-narrative-reality-gap/blob/b3028d094a924a36f12c2067b2ae3059f847e650/src/review.js)."
           SOURCES = [["sec-edgar-apis","https://www.sec.gov/search-filings/edgar-application-programming-interfaces",["EDGAR Application Programming Interfaces","April 8, 2025"]],["sec-edgar-data","https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data",["Accessing EDGAR Data","March 23, 2021"]],["microsoft-2025-10k","https://www.sec.gov/Archives/edgar/data/950170/000095017025100235/0000950170-25-100235-index.htm",["0000950170-25-100235","2025-07-30"]],["yahoo-spy-history","https://finance.yahoo.com/quote/SPY/history/?ltr=1",["Historical Prices","SPY"]],["results/filings.csv","https://raw.githubusercontent.com/aryaanay/ai-narrative-reality-gap/b3028d094a924a36f12c2067b2ae3059f847e650/results/filings.csv",[]],["results/evidence.csv","https://raw.githubusercontent.com/aryaanay/ai-narrative-reality-gap/b3028d094a924a36f12c2067b2ae3059f847e650/results/evidence.csv",[]],["results/eda.csv","https://raw.githubusercontent.com/aryaanay/ai-narrative-reality-gap/b3028d094a924a36f12c2067b2ae3059f847e650/results/eda.csv",[]],["results/holdout.csv","https://raw.githubusercontent.com/aryaanay/ai-narrative-reality-gap/b3028d094a924a36f12c2067b2ae3059f847e650/results/holdout.csv",[]],["results/summary.json","https://raw.githubusercontent.com/aryaanay/ai-narrative-reality-gap/b3028d094a924a36f12c2067b2ae3059f847e650/results/summary.json",[]],["src/study.py","https://raw.githubusercontent.com/aryaanay/ai-narrative-reality-gap/b3028d094a924a36f12c2067b2ae3059f847e650/src/study.py",[]],["src/review.js","https://raw.githubusercontent.com/aryaanay/ai-narrative-reality-gap/b3028d094a924a36f12c2067b2ae3059f847e650/src/review.js",[]]]
           
           def fetch(url, limit=2_000_000):
@@ -46,7 +47,7 @@ jobs:
                       problems.append("Empty source response")
               except urllib.error.HTTPError as error:
                   if error.code == 403 and key in {"sec-edgar-apis", "sec-edgar-data", "microsoft-2025-10k"}:
-                      # This only applies after the entire reviewed bibliography matches EXPECTED.
+                      # This only applies for an unchanged, individually reviewed source line.
                       problems = []
                       method = "previously_verified_sec_record"
                   else:
@@ -55,21 +56,70 @@ jobs:
                   problems = [str(error)]
               return dict(key=key, source_url=url, status="error" if problems else "verified", verification_method=method, problems=problems)
           
+          
+          def normalize(value):
+              return " ".join(re.findall(r"\w+", unicodedata.normalize("NFKC", html.unescape(value)).casefold()))
+          
+          def check_new(line):
+              # Restrict outbound requests to the registry. Never fetch a URL supplied by the paper.
+              match = re.fullmatch(
+                  r"- (.+?) \(([0-9]{4})\)\. \[([^\]\n]+)\]\(https://doi\.org/(10\.[0-9]{4,9}/[-._;/:a-zA-Z0-9]+)\)\.?", line)
+              row = dict(key=line, source_url=None, status="unverifiable", verification_method="public_registry", problems=[])
+              if not match:
+                  row["problems"] = ["Use: - First-author surname (YYYY). [Full title](https://doi.org/DOI)."]
+                  return row
+          
+              surname, year, title, doi = match.groups()
+              row.update(key=doi, source_url=f"https://doi.org/{doi}")
+              encoded = urllib.parse.quote(doi, safe="")
+              try:
+                  try:
+                      data = json.loads(fetch(f"https://api.crossref.org/works/{encoded}"))["message"]
+                      observed = (data["author"][0]["family"], str(data["issued"]["date-parts"][0][0]), data["title"][0])
+                      identifier = data["DOI"]
+                  except urllib.error.HTTPError as error:
+                      if error.code != 404:
+                          raise
+                      data = json.loads(fetch(f"https://api.datacite.org/dois/{encoded}"))["data"]["attributes"]
+                      observed = (data["creators"][0]["familyName"], str(data["publicationYear"]), data["titles"][0]["title"])
+                      identifier = data["doi"]
+                  for field, cited, actual in zip(("first author surname", "year", "title"), (surname, year, title), observed):
+                      if not normalize(actual) or normalize(cited) != normalize(actual):
+                          row["problems"].append(f"{field}: cited {cited!r}, registry {actual!r}")
+                  if doi.casefold() != identifier.casefold():
+                      row["problems"].append("Resolved DOI does not match the cited DOI")
+                  row["status"] = "mismatch" if row["problems"] else "verified"
+              except (OSError, ValueError, TypeError, KeyError, IndexError) as error:
+                  row.update(status="error", problems=[f"Public registry lookup failed: {error}"])
+              return row
+          
+          
           revision = os.environ["GITHUB_SHA"]
           if not re.fullmatch(r"[0-9a-f]{40}", revision):
               sys.exit("Expected a full Git commit SHA")
           paper = fetch(f"{BASE}/{revision}/docs/paper.md").decode()
           section = re.search(r"(?ms)^## 10\. Sources and reproducibility\n\n(.*?)(?=\n\nSee the \[run instructions\])", paper)
-          if not section or section[1] != EXPECTED:
-              sys.exit("Bibliography changed. Review the changed citations against public records and update the expected evidence before passing the gate.")
-          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-              report = list(pool.map(check, SOURCES))
+          if not section:
+              sys.exit("Could not locate bibliography section")
+          lines = [line.strip() for line in section[1].splitlines() if line.strip()]
+          if not 1 <= len(lines) <= 40:
+              sys.exit("Expected 1 to 40 bibliography lines")
+          reviewed = dict(zip(REVIEWED.splitlines(), [[item] for item in SOURCES[:4]] + [SOURCES[4:]], strict=True))
+          
+          def check_line(line):
+              if line in reviewed:
+                  return [check(source) for source in reviewed[line]]
+              return [check_new(line)]
+          
+          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+              report = [row for group in pool.map(check_line, lines) for row in group]
           blocking = [row for row in report if row["status"] != "verified"]
           gate = dict(gate="fail" if blocking else "pass", checked=len(report),
                       counts={status: sum(row["status"] == status for row in report)
                               for status in sorted({row["status"] for row in report})},
                       blocking=blocking, source_revision=revision,
                       live_checks=sum(row['verification_method'] == 'live_public_lookup' for row in report),
+                      registry_checks=sum(row["verification_method"] == "public_registry" for row in report),
                       reviewed_sec_records=sum(row['verification_method'] == 'previously_verified_sec_record' for row in report))
           for name, data in (("citation-report.json", report), ("citation-gate.json", gate)):
               with open(name, "w", encoding="utf-8") as file:
