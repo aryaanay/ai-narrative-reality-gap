@@ -60,14 +60,65 @@ jobs:
           def normalize(value):
               return " ".join(re.findall(r"\w+", unicodedata.normalize("NFKC", html.unescape(value)).casefold()))
           
+          def check_public_page(line):
+              filing = re.fullmatch(
+                  r"- (.+?) \((\d{4}-\d{2}-\d{2})\)\. \[Form ([A-Z0-9/-]+)\]"
+                  r"\(https://www\.sec\.gov/Archives/edgar/data/(\d{1,10})/(\d{18})/([A-Za-z0-9][A-Za-z0-9_.-]*\.htm)\)\.?", line)
+              indicator = re.fullmatch(
+                  r"- (World Bank)\. \[([^\]\n]+)\]\("
+                  r"(https://(?:data\.worldbank\.org/indicator/[A-Z0-9.]+))\)\.?", line)
+              row = dict(key=line, source_url=None, status="unverifiable", verification_method="public_page", problems=[])
+              if not filing and not indicator:
+                  row["problems"] = ["Use a DOI, an SEC primary filing URL with issuer, form and filing date, or a World Bank indicator URL with its official title."]
+                  return row
+              try:
+                  if filing:
+                      issuer, date, form, cik, accession, document = filing.groups()
+                      endpoint = f"https://data.sec.gov/submissions/CIK{int(cik):010d}.json"
+                      row.update(key=accession, source_url=endpoint)
+                      data = json.loads(fetch(endpoint))
+                      recent = data["filings"]["recent"]
+                      accession = f"{accession[:10]}-{accession[10:12]}-{accession[12:]}"
+                      observed = None
+                      if accession in recent["accessionNumber"]:
+                          i = recent["accessionNumber"].index(accession)
+                          observed = (recent["form"][i], recent["filingDate"][i], recent["primaryDocument"][i])
+                      else:
+                          for archive in data["filings"]["files"]:
+                              name = archive["name"]
+                              if not re.fullmatch(r"CIK\d{10}-submissions-\d+\.json", name):
+                                  continue
+                              if not archive["filingFrom"] <= date <= archive["filingTo"]:
+                                  continue
+                              history = json.loads(fetch(f"https://data.sec.gov/submissions/{name}"))
+                              if accession in history["accessionNumber"]:
+                                  i = history["accessionNumber"].index(accession)
+                                  observed = (history["form"][i], history["filingDate"][i], history["primaryDocument"][i])
+                                  break
+                      registered_name = re.sub(r"\bcorporation\b", "corp", normalize(data["name"]))
+                      cited_name = re.sub(r"\bcorporation\b", "corp", normalize(issuer))
+                      if registered_name != cited_name or observed != (form, date, document):
+                          row["problems"].append("Issuer, accession, form, date, or primary document does not match EDGAR.")
+                  else:
+                      publisher, title, url = indicator.groups()
+                      row.update(key=url.rsplit("/", 1)[-1], source_url=url)
+                      endpoint = f"https://api.worldbank.org/v2/indicator/{row['key']}?format=json"
+                      data = json.loads(fetch(endpoint))[1][0]
+                      observed = data["name"] if data["id"] == row["key"] else ""
+                      if not observed or normalize(observed) != normalize(title):
+                          row["problems"].append(f"Series identifier, publisher or title differs from the public record: {observed!r}")
+                  row["status"] = "mismatch" if row["problems"] else "verified"
+              except (OSError, ValueError, TypeError, KeyError, IndexError) as error:
+                  row.update(status="error", problems=[f"Public metadata lookup failed: {error}"])
+              return row
+
           def check_new(line):
               # Restrict outbound requests to the registry. Never fetch a URL supplied by the paper.
               match = re.fullmatch(
                   r"- (.+?) \(([0-9]{4})\)\. \[([^\]\n]+)\]\(https://doi\.org/(10\.[0-9]{4,9}/[-._;/:a-zA-Z0-9]+)\)\.?", line)
               row = dict(key=line, source_url=None, status="unverifiable", verification_method="public_registry", problems=[])
               if not match:
-                  row["problems"] = ["Use: - First-author surname (YYYY). [Full title](https://doi.org/DOI)."]
-                  return row
+                  return check_public_page(line)
           
               surname, year, title, doi = match.groups()
               row.update(key=doi, source_url=f"https://doi.org/{doi}")
@@ -119,7 +170,7 @@ jobs:
                               for status in sorted({row["status"] for row in report})},
                       blocking=blocking, source_revision=revision,
                       live_checks=sum(row['verification_method'] == 'live_public_lookup' for row in report),
-                      registry_checks=sum(row["verification_method"] == "public_registry" for row in report),
+                      new_source_checks=sum(row["verification_method"] in {"public_registry", "public_page"} for row in report),
                       reviewed_sec_records=sum(row['verification_method'] == 'previously_verified_sec_record' for row in report))
           for name, data in (("citation-report.json", report), ("citation-gate.json", gate)):
               with open(name, "w", encoding="utf-8") as file:
